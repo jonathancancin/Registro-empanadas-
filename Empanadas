@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro Avanzado de Ventas de Empanadas</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff8e1; padding: 20px; }
+h1 { text-align: center; color: #d84315; }
+.container { max-width: 800px; margin: auto; background: #fff3e0; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1);}
+input, button, select { padding: 10px; margin: 5px 0; width: 100%; }
+table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+table, th, td { border: 1px solid #d84315; }
+th, td { padding: 10px; text-align: center; }
+button.edit, button.delete { width: auto; margin: 0 5px; }
+</style>
+</head>
+<body>
+
+<h1>Ventas de Empanadas</h1>
+<div class="container">
+    <h2>Agregar Venta</h2>
+    <input type="date" id="ventaFecha" placeholder="Fecha">
+    <input type="text" id="cliente" placeholder="Nombre cliente / tipo de empanada">
+    <input type="number" id="cantidad" placeholder="Cantidad">
+    <input type="number" id="precio" placeholder="Precio por unidad">
+    <button onclick="agregarVenta()">Registrar Venta</button>
+
+    <h2>Agregar Gasto</h2>
+    <input type="date" id="gastoFecha" placeholder="Fecha">
+    <input type="text" id="gastoNombre" placeholder="Descripción">
+    <input type="number" id="gastoMonto" placeholder="Monto">
+    <button onclick="agregarGasto()">Registrar Gasto</button>
+
+    <h2>Historial y Resumen</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Tipo / Cliente</th>
+                <th>Cantidad</th>
+                <th>Precio</th>
+                <th>Subtotal</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="ventasBody"></tbody>
+    </table>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Descripción</th>
+                <th>Monto</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="gastosBody"></tbody>
+    </table>
+
+    <h3>Total Ventas: $<span id="totalVentas">0</span></h3>
+    <h3>Total Gastos: $<span id="totalGastos">0</span></h3>
+    <h3>Ganancia Neta: $<span id="gananciaNeta">0</span></h3>
+</div>
+
+<script>
+let ventas = JSON.parse(localStorage.getItem('ventas')) || [];
+let gastos = JSON.parse(localStorage.getItem('gastos')) || [];
+
+function guardarDatos() {
+    localStorage.setItem('ventas', JSON.stringify(ventas));
+    localStorage.setItem('gastos', JSON.stringify(gastos));
+}
+
+function agregarVenta() {
+    const fecha = document.getElementById('ventaFecha').value;
+    const cliente = document.getElementById('cliente').value;
+    const cantidad = parseInt(document.getElementById('cantidad').value);
+    const precio = parseFloat(document.getElementById('precio').value);
+
+    if(fecha && cliente && cantidad > 0 && precio > 0) {
+        ventas.push({fecha, cliente, cantidad, precio});
+        guardarDatos();
+        limpiarCamposVenta();
+        mostrarVentas();
+    } else {
+        alert('Ingrese valores válidos para la venta.');
+    }
+}
+
+function agregarGasto() {
+    const fecha = document.getElementById('gastoFecha').value;
+    const nombre = document.getElementById('gastoNombre').value;
+    const monto = parseFloat(document.getElementById('gastoMonto').value);
+
+    if(fecha && nombre && monto > 0) {
+        gastos.push({fecha, nombre, monto});
+        guardarDatos();
+        limpiarCamposGasto();
+        mostrarGastos();
+    } else {
+        alert('Ingrese valores válidos para el gasto.');
+    }
+}
+
+function limpiarCamposVenta() {
+    document.getElementById('ventaFecha').value = '';
+    document.getElementById('cliente').value = '';
+    document.getElementById('cantidad').value = '';
+    document.getElementById('precio').value = '';
+}
+
+function limpiarCamposGasto() {
+    document.getElementById('gastoFecha').value = '';
+    document.getElementById('gastoNombre').value = '';
+    document.getElementById('gastoMonto').value = '';
+}
+
+function mostrarVentas() {
+    const tbody = document.getElementById('ventasBody');
+    tbody.innerHTML = '';
+    let totalVentas = 0;
+
+    ventas.forEach((v, i) => {
+        const subtotal = v.cantidad * v.precio;
+        totalVentas += subtotal;
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${v.fecha}</td>
+            <td>${v.cliente}</td>
+            <td>${v.cantidad}</td>
+            <td>$${v.precio.toFixed(2)}</td>
+            <td>$${subtotal.toFixed(2)}</td>
+            <td>
+                <button class="edit" onclick="editarVenta(${i})">Editar</button>
+                <button class="delete" onclick="eliminarVenta(${i})">Eliminar</button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+
+    document.getElementById('totalVentas').textContent = totalVentas.toFixed(2);
+    actualizarGanancia();
+}
+
+function mostrarGastos() {
+    const tbody = document.getElementById('gastosBody');
+    tbody.innerHTML = '';
+    let totalGastos = 0;
+
+    gastos.forEach((g, i) => {
+        totalGastos += g.monto;
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${g.fecha}</td>
+            <td>${g.nombre}</td>
+            <td>$${g.monto.toFixed(2)}</td>
+            <td>
+                <button class="edit" onclick="editarGasto(${i})">Editar</button>
+                <button class="delete" onclick="eliminarGasto(${i})">Eliminar</button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+
+    document.getElementById('totalGastos').textContent = totalGastos.toFixed(2);
+    actualizarGanancia();
+}
+
+function actualizarGanancia() {
+    const totalVentas = ventas.reduce((sum, v) => sum + v.cantidad * v.precio, 0);
+    const totalGastos = gastos.reduce((sum, g) => sum + g.monto, 0);
+    document.getElementById('gananciaNeta').textContent = (totalVentas - totalGastos).toFixed(2);
+}
+
+// Funciones para editar y eliminar
+function editarVenta(index) {
+    const v = ventas[index];
+    document.getElementById('ventaFecha').value = v.fecha;
+    document.getElementById('cliente').value = v.cliente;
+    document.getElementById('cantidad').value = v.cantidad;
+    document.getElementById('precio').value = v.precio;
+    eliminarVenta(index);
+}
+
+function eliminarVenta(index) {
+    ventas.splice(index,1);
+    guardarDatos();
+    mostrarVentas();
+}
+
+function editarGasto(index) {
+    const g = gastos[index];
+    document.getElementById('gastoFecha').value = g.fecha;
+    document.getElementById('gastoNombre').value = g.nombre;
+    document.getElementById('gastoMonto').value = g.monto;
+    eliminarGasto(index);
+}
+
+function eliminarGasto(index) {
+    gastos.splice(index,1);
+    guardarDatos();
+    mostrarGastos();
+}
+
+// Mostrar al cargar
+mostrarVentas();
+mostrarGastos();
+</script>
+
+</body>
+</html>
